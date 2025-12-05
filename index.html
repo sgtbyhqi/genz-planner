@@ -6,105 +6,186 @@
     <title>Productive Flow - Your Daily OS</title>
     <link rel="stylesheet" href="styles.css"> 
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
-    <header>
-        <h1>🌟 Productive Flow</h1>
-        <nav>
-            <button onclick="showSection('dashboard')">Dashboard</button>
-            <button onclick="showSection('routine')">Routine</button>
-            <button onclick="showSection('tasks')">Tasks</button>
-            <button onclick="showSection('habits')">Habits</button>
-            <button onclick="showSection('calendar')">Calendar</button>
-            <button onclick="showSection('focus')">Focus</button>
-            <button onclick="showSection('reflection')">Reflection</button>
-            <button onclick="showSection('library')">Library</button>
-            <button onclick="showSection('analytics')">Analytics</button>
-        </nav>
-    </header>
-
-    <main>
-        <section id="dashboard" class="page active">
-            <h2>Dashboard Harian ☀️</h2>
-            <div class="summary-cards">
-                <div class="card"><h3>Progress To-Do</h3><p id="todo-progress">0/0</p></div>
-                <div class="card"><h3>Top 3 Priorities</h3><ul id="top-priorities-list"><li>Load data...</li></ul></div>
-                <div class="card"><h3>Productive Hours</h3><p id="productive-hours">0 Jam</p></div>
-                <div class="card"><h3>Mood Hari Ini</h3><input type="text" id="mood-tracker" placeholder="Cth: Senang, Fokus" onchange="saveMood()"></div>
+    <div id="app-container">
+        <aside id="sidebar">
+            <div class="logo">
+                <i class="fas fa-sun"></i> Productive Flow
             </div>
-             <p class="info-text">Selamat datang! Silakan atur tugas dan rutinitas Anda.</p>
-        </section>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard <span class="badge" id="dashboard-badge">134</span>
+                </button>
+                <button class="nav-item" onclick="showSection('routine')">
+                    <i class="fas fa-redo-alt"></i> Daily Routine <span class="badge" id="routine-badge">54</span>
+                </button>
+                <button class="nav-item" onclick="showSection('tasks')">
+                    <i class="fas fa-list-check"></i> Task Manager
+                </button>
+                <button class="nav-item" onclick="showSection('habits')">
+                    <i class="fas fa-seedling"></i> Habit Tracker
+                </button>
+                <button class="nav-item" onclick="showSection('calendar')">
+                    <i class="fas fa-calendar-alt"></i> Calendar
+                </button>
+                <button class="nav-item" onclick="showSection('focus')">
+                    <i class="fas fa-stopwatch"></i> Focus Mode
+                </button>
+                <button class="nav-item" onclick="showSection('reflection')">
+                    <i class="fas fa-book-open"></i> Reflection
+                </button>
+                <button class="nav-item" onclick="showSection('library')">
+                    <i class="fas fa-book"></i> Library
+                </button>
+                <button class="nav-item" onclick="showSection('analytics')">
+                    <i class="fas fa-chart-line"></i> Analytics
+                </button>
+            </nav>
+        </aside>
 
-        <section id="routine" class="page">
-            <h2>🗓️ Daily Routine</h2>
-            <div id="routine-list">
+        <main id="main-content">
+            <header id="top-header">
+                <h2>Dashboard</h2>
+                <div class="user-menu">
+                    <i class="fas fa-bell"></i>
+                    <i class="fas fa-user-circle"></i>
                 </div>
-            <button onclick="resetRoutineChecks()" class="btn-primary">Reset Checklist Rutinitas</button>
-        </section>
+            </header>
 
-        <section id="tasks" class="page">
-            <h2>📝 Task Manager</h2>
-            <div class="task-input">
-                <input type="text" id="task-title" placeholder="Nama Tugas" required>
-                <select id="task-category">
-                    <option value="kuliah">Kuliah</option>
-                    <option value="kerja">Kerja</option>
-                    <option value="bisnis">Bisnis</option>
-                    <option value="konten">Konten</option>
-                    <option value="pribadi">Pribadi</option>
-                </select>
-                <select id="task-priority">
-                    <option value="4">Non-mendesak</option>
-                    <option value="3">Mendesak</option>
-                    <option value="2">Penting</option>
-                    <option value="1">Penting - Mendesak</option>
-                </select>
-                <input type="date" id="task-deadline">
-                <button onclick="addTask()" class="btn-add">Tambah Tugas</button>
+            <div class="content-area">
+                
+                <section id="dashboard" class="page active">
+                    <div class="dashboard-grid">
+                        <div class="card stat-card">
+                            <div class="card-icon"><i class="fas fa-clipboard-list"></i></div>
+                            <div>
+                                <p class="stat-label">To-Do</p>
+                                <p class="stat-value" id="todo-progress">0/0</p>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="card-icon"><i class="fas fa-clock"></i></div>
+                            <div>
+                                <p class="stat-label">Productive Hours</p>
+                                <p class="stat-value" id="productive-hours">0 Jam</p>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="card-icon"><i class="fas fa-star"></i></div>
+                            <div>
+                                <p class="stat-label">Habits Streak</p>
+                                <p class="stat-value" id="habits-streak">0 Hari</p>
+                            </div>
+                        </div>
+                         <div class="card stat-card">
+                            <div class="card-icon"><i class="fas fa-smile"></i></div>
+                            <div>
+                                <p class="stat-label">Mood Hari Ini</p>
+                                <input type="text" id="mood-tracker" placeholder="Senang, Fokus" onchange="saveMood()">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card content-card top-priorities-card">
+                        <h3><i class="fas fa-thumbtack"></i> Top 3 Priorities Hari Ini</h3>
+                        <ul id="top-priorities-list"><li>Belum ada prioritas.</li></ul>
+                    </div>
+                    
+                    <div class="card content-card">
+                        <h3><i class="fas fa-redo"></i> Daily Routine Preview</h3>
+                        <div id="routine-preview"></div>
+                        <button class="btn-secondary" onclick="showSection('routine')">Lihat Semua Rutinitas</button>
+                    </div>
+                </section>
+
+                <section id="routine" class="page">
+                    <h2>🗓️ Daily Routine</h2>
+                    <div class="routine-controls">
+                        <button class="btn-primary" onclick="resetRoutineChecks()">Reset Checklist Rutinitas</button>
+                        </div>
+                    <div id="routine-list">
+                        </div>
+                </section>
+
+                <section id="tasks" class="page">
+                    <h2>📝 Task Manager</h2>
+                    <div class="card content-card">
+                        <h3>Tambah Tugas Baru</h3>
+                        <div class="task-input">
+                            <input type="text" id="task-title" placeholder="Nama Tugas" required>
+                            <select id="task-category">
+                                <option value="kuliah">Kuliah</option>
+                                <option value="kerja">Kerja</option>
+                                <option value="bisnis">Bisnis</option>
+                                <option value="konten">Konten</option>
+                                <option value="pribadi">Pribadi</option>
+                            </select>
+                            <select id="task-priority">
+                                <option value="4">Non-mendesak</option>
+                                <option value="3">Mendesak</option>
+                                <option value="2">Penting</option>
+                                <option value="1">Penting - Mendesak</option>
+                            </select>
+                            <input type="date" id="task-deadline">
+                            <button onclick="addTask()" class="btn-primary btn-add"><i class="fas fa-plus"></i> Tambah</button>
+                        </div>
+                    </div>
+                    
+                    <div class="card content-card">
+                        <h3>Daftar Tugas</h3>
+                        <div id="task-list">
+                            </div>
+                    </div>
+                </section>
+
+                <section id="habits" class="page">
+                    <h2>🌱 Habit Tracker</h2>
+                    <p>Area untuk melacak kebiasaan, streak, dan badge apresiasi.</p>
+                </section>
+                
+                <section id="calendar" class="page">
+                    <h2>📅 Kalender</h2>
+                    <p>Area untuk melihat jadwal kuliah, konten, kerja, dan deadline.</p>
+                </section>
+
+                <section id="focus" class="page">
+                    <h2>⏱️ Focus Mode (Pomodoro)</h2>
+                    <div class="focus-box card content-card">
+                        <div id="pomodoro-timer">25:00</div>
+                        <button id="start-focus" class="btn-primary btn-focus"><i class="fas fa-play"></i> Mulai Fokus</button>
+                        <label>Catatan Sesi Fokus:</label>
+                        <textarea id="focus-notes" placeholder="Apa yang Anda kerjakan saat ini?"></textarea>
+                    </div>
+                </section>
+
+                <section id="reflection" class="page">
+                    <h2>🧘 Reflection Page (Akhir Hari)</h2>
+                    <div class="card content-card">
+                        <label for="achievements">Apa pencapaian hari ini?</label>
+                        <textarea id="achievements"></textarea>
+                        <label for="challenges">Apa tantangan hari ini?</label>
+                        <textarea id="challenges"></textarea>
+                        <label for="improvements">Apa yang perlu diperbaiki?</label>
+                        <textarea id="improvements"></textarea>
+                        <button onclick="saveReflection()" class="btn-primary">Simpan Refleksi</button>
+                    </div>
+                </section>
+
+                <section id="library" class="page">
+                    <h2>📚 Library & Bacaan</h2>
+                    <p>Area untuk list buku, catatan highlight bacaan, dan tracking jumlah halaman.</p>
+                </section>
+
+                <section id="analytics" class="page">
+                    <h2>📈 Analytics / Insight</h2>
+                    <p>Area untuk menampilkan hari paling produktif, kebiasaan yang paling sering dilakukan, dan target bulan berjalan.</p>
+                </section>
+
             </div>
-            <div id="task-list">
-                </div>
-        </section>
-
-        <section id="habits" class="page">
-            <h2>🌱 Habit Tracker</h2>
-            <p>Fitur ini memerlukan implementasi logika *streak* dan penyimpanan data harian.</p>
-        </section>
-        
-        <section id="calendar" class="page">
-            <h2>📅 Kalender</h2>
-            <p>Fitur ini akan menampilkan jadwal (deadline tugas, event kuliah/kerja).</p>
-        </section>
-
-        <section id="focus" class="page">
-            <h2>⏱️ Focus Mode (Pomodoro)</h2>
-            <div id="pomodoro-timer">25:00</div>
-            <button id="start-focus" class="btn-focus">Mulai Fokus</button>
-            <p>Catatan Sesi:</p>
-            <textarea id="focus-notes" placeholder="Apa yang Anda kerjakan?"></textarea>
-        </section>
-
-        <section id="reflection" class="page">
-            <h2>🧘 Reflection Page (Akhir Hari)</h2>
-            <label for="achievements">Apa pencapaian hari ini?</label>
-            <textarea id="achievements"></textarea>
-            <label for="challenges">Apa tantangan hari ini?</label>
-            <textarea id="challenges"></textarea>
-            <label for="improvements">Apa yang perlu diperbaiki?</label>
-            <textarea id="improvements"></textarea>
-            <button onclick="saveReflection()" class="btn-primary">Simpan Refleksi</button>
-        </section>
-
-        <section id="library" class="page">
-            <h2>📚 Library & Bacaan</h2>
-            <p>Fitur ini akan berisi list buku, catatan highlight, dan tracking halaman.</p>
-        </section>
-
-        <section id="analytics" class="page">
-            <h2>📈 Analytics / Insight</h2>
-            <p>Fitur ini memerlukan data historis dari Task Manager, Habit Tracker, dan Focus Mode.</p>
-        </section>
-    </main>
+        </main>
+    </div>
 
     <script src="script.js"></script>
 </body>

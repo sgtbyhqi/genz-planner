@@ -4,6 +4,8 @@ const STORAGE_KEY_TASKS = 'productiveFlow_tasks';
 const STORAGE_KEY_ROUTINE_CHECKS = 'productiveFlow_routineChecks';
 const STORAGE_KEY_ROUTINE_LAST_RESET = 'productiveFlow_routineLastReset';
 const STORAGE_KEY_MOOD = 'productiveFlow_dailyMood';
+const STORAGE_KEY_FOCUS_HOURS = 'productiveFlow_focusHours';
+
 
 // --- Data Fetching/Saving Helpers ---
 
@@ -25,19 +27,30 @@ function saveRoutineChecks(checks) {
     localStorage.setItem(STORAGE_KEY_ROUTINE_CHECKS, JSON.stringify(checks));
 }
 
-// --- Navigasi Halaman ---
+// --- Navigasi Halaman Disesuaikan untuk Sidebar ---
 
 function showSection(sectionId) {
+    // 1. Mengganti Konten Utama
     document.querySelectorAll('.page').forEach(section => {
         section.classList.remove('active');
     });
     document.getElementById(sectionId).classList.add('active');
+
+    // 2. Mengganti Status Navigasi Sidebar
+    document.querySelectorAll('.nav-item').forEach(button => {
+        button.classList.remove('active');
+    });
+    // Menemukan tombol yang sesuai dengan sectionId dan memberinya class 'active'
+    const activeBtn = document.querySelector(`.nav-item[onclick*="${sectionId}"]`);
+    if (activeBtn) {
+        activeBtn.classList.add('active');
+    }
     
-    // Refresh data saat pindah ke section tertentu
+    // 3. Refresh data saat pindah
     if (sectionId === 'dashboard') updateDashboard();
     if (sectionId === 'routine') renderRoutine();
     if (sectionId === 'tasks') renderTasks();
-    // Tambahkan render logic untuk section lain di sini
+    // Tambahkan render logic untuk section lain di sini jika sudah diimplementasi
 }
 
 // --- Initial Load ---
@@ -54,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTasks();
     updateDashboard();
     loadMood(); 
+    updateTimerDisplay(); // Load timer awal (25:00)
 });
 
 // --- A. Dashboard Update & Mood Tracking ---
@@ -62,25 +76,41 @@ function updateDashboard() {
     const tasks = getTasks();
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => t.completed).length;
-
+    
+    // To-Do Progress
     document.getElementById('todo-progress').textContent = `${completedTasks}/${totalTasks}`;
-
+    
     // Update Top 3 Priorities
     const topPriorities = tasks.filter(t => !t.completed).sort((a, b) => a.priority - b.priority).slice(0, 3);
     const topPrioritiesListEl = document.getElementById('top-priorities-list');
     
     topPrioritiesListEl.innerHTML = topPriorities.length > 0
-        ? topPriorities.map(t => `<li>${t.title} (${getPriorityLabel(t.priority)})</li>`).join('')
+        ? topPriorities.map(t => `<li><i class="fas fa-chevron-right"></i> ${t.title} (${getPriorityLabel(t.priority)})</li>`).join('')
         : '<li>Semua prioritas selesai! Nikmati hari Anda!</li>';
 
-    // Placeholder untuk Productive Hours
-    document.getElementById('productive-hours').textContent = localStorage.getItem('productiveFlow_focusHours') || '0 Jam'; 
+    // Update Productive Hours
+    document.getElementById('productive-hours').textContent = (localStorage.getItem(STORAGE_KEY_FOCUS_HOURS) || '0') + ' Jam'; 
+    
+    // Update Routine Preview (Ambil 5 langkah pertama yang belum selesai)
+    const checks = getRoutineChecks();
+    const routinePreviewEl = document.getElementById('routine-preview');
+    const incompleteSteps = DAILY_ROUTINE_STEPS.filter((step, index) => !checks[index]).slice(0, 5);
+    
+    if (incompleteSteps.length > 0) {
+        routinePreviewEl.innerHTML = '<ul>' + incompleteSteps.map(step => `
+            <li><i class="far fa-circle"></i> ${step.time} - ${step.name}</li>
+        `).join('') + '</ul>';
+    } else {
+         routinePreviewEl.innerHTML = '<p style="text-align: center; color: var(--color-success); font-weight: 600;">Semua rutinitas pagi selesai! ✨</p>';
+    }
+
+    // Update badge di sidebar (contoh)
+    document.getElementById('dashboard-badge').textContent = completedTasks + (getRoutineChecks().length || 0);
 }
 
 function saveMood() {
     const mood = document.getElementById('mood-tracker').value.trim();
     localStorage.setItem(STORAGE_KEY_MOOD, mood);
-    console.log("Mood tersimpan.");
 }
 
 function loadMood() {
@@ -89,6 +119,7 @@ function loadMood() {
         document.getElementById('mood-tracker').value = savedMood;
     }
 }
+
 
 // --- B. Daily Routine Implementation ---
 
@@ -128,8 +159,8 @@ function checkAndAutoResetRoutine() {
     if (lastReset !== today) {
         localStorage.removeItem(STORAGE_KEY_ROUTINE_CHECKS); 
         localStorage.removeItem(STORAGE_KEY_MOOD); // Reset mood harian
+        localStorage.removeItem(STORAGE_KEY_FOCUS_HOURS); // Reset fokus jam harian
         localStorage.setItem(STORAGE_KEY_ROUTINE_LAST_RESET, today);
-        console.log("Rutinitas harian dan mood di-reset otomatis.");
     }
 }
 
@@ -152,6 +183,7 @@ function renderRoutine() {
             <label>
                 <input type="checkbox" data-index="${index}" ${isChecked ? 'checked' : ''} onchange="toggleRoutine(this)">
                 <span>${step.time}</span> - ${step.name}
+                <i class="fas ${isChecked ? 'fa-check-circle' : 'fa-circle'}" style="margin-left: 10px; color: ${isChecked ? 'var(--color-success)' : 'var(--color-border)'}"></i>
             </label>
         `;
         routineListEl.appendChild(routineItem);
@@ -163,6 +195,7 @@ function toggleRoutine(checkbox) {
     const checks = getRoutineChecks();
     checks[index] = checkbox.checked;
     saveRoutineChecks(checks);
+    renderRoutine(); // Render ulang untuk update icon check
     updateDashboard(); 
 }
 
@@ -198,7 +231,7 @@ function addTask() {
         priority,
         deadline,
         completed: false,
-        subtasks: [] // Tambahkan array untuk subtask
+        subtasks: [] 
     };
 
     tasks.push(newTask);
@@ -237,7 +270,7 @@ function renderTasks() {
                     <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTaskCompletion(${task.id})">
                     <div>
                         <strong>${task.title}</strong>
-                        <span style="display: block; font-size: 0.8em; color: #888;">
+                        <span style="display: block; font-size: 0.8em; color: var(--color-text-sub);">
                             (${task.category} | Deadline: ${task.deadline || 'Belum diatur'})
                         </span>
                     </div>
@@ -246,7 +279,9 @@ function renderTasks() {
             <div class="${priorityClass}">
                 ${priorityLabel}
             </div>
-            <button onclick="deleteTask(${task.id})" style="background: none; border: none; color: #e74c3c; cursor: pointer; margin-left: 10px;">🗑️</button>
+            <button onclick="deleteTask(${task.id})" title="Hapus Tugas">
+                <i class="fas fa-trash-alt"></i>
+            </button>
         `;
         taskListEl.appendChild(taskItem);
     });
@@ -291,11 +326,13 @@ function getPriorityClass(priority) {
     }
 }
 
+
 // --- F. Focus Mode (Pomodoro Timer) Logic ---
 
 let timerInterval;
 let isFocusing = true; // true = focus (25 min), false = break (5 min)
 let time = 25 * 60; // 25 menit dalam detik
+let totalFocusSecondsToday = parseInt(localStorage.getItem('productiveFlow_focusSecondsToday')) || 0;
 
 const timerEl = document.getElementById('pomodoro-timer');
 const startButton = document.getElementById('start-focus');
@@ -309,27 +346,26 @@ startButton.addEventListener('click', () => {
 });
 
 function startTimer() {
-    startButton.textContent = "Stop Fokus";
-    startButton.style.backgroundColor = '#e74c3c';
+    startButton.innerHTML = '<i class="fas fa-pause"></i> Stop Fokus';
+    startButton.classList.remove('btn-primary');
+    startButton.classList.add('btn-danger'); // Tambahkan class danger untuk warna merah/stop
 
     timerInterval = setInterval(() => {
         time--;
         if (time < 0) {
             clearInterval(timerInterval);
-            // playCompletionSound(); // Perlu implementasi suara jika ingin
             
-            // Ganti mode
+            // Simpan sesi fokus jika mode selesai adalah fokus (25 menit)
+            if (isFocusing) { 
+                totalFocusSecondsToday += 25 * 60; // Tambahkan 25 menit
+                updateProductiveHours();
+            }
+            
+            // Ganti mode dan waktu
             isFocusing = !isFocusing; 
             time = isFocusing ? 25 * 60 : 5 * 60; 
             
-            // Simpan sesi fokus
-            if (!isFocusing) { 
-                alert("Waktunya ISTIRAHAT 5 menit!");
-                // Catat bahwa 25 menit fokus telah selesai
-                // Anda akan menambahkan logika penyimpanan waktu fokus di sini
-            } else {
-                alert("Waktunya FOKUS 25 menit!");
-            }
+            alert(isFocusing ? "Waktunya ISTIRAHAT 5 menit!" : "Waktunya FOKUS 25 menit!");
             
             startTimer(); // Mulai timer mode baru
             return;
@@ -340,19 +376,34 @@ function startTimer() {
 
 function stopTimer(manualStop = false) {
     clearInterval(timerInterval);
-    startButton.textContent = "Mulai Fokus";
-    startButton.style.backgroundColor = '#2ecc71';
-    
-    // Jika dihentikan manual saat mode fokus, waktu fokus tidak dicatat penuh
+    startButton.innerHTML = '<i class="fas fa-play"></i> Mulai Fokus';
+    startButton.classList.remove('btn-danger');
+    startButton.classList.add('btn-primary');
+
+    // Jika dihentikan manual saat mode fokus, tambahkan waktu yang telah berjalan
     if (manualStop && isFocusing) {
-        // Logika untuk menyimpan partial time fokus bisa ditambahkan di sini
+        const elapsedSeconds = (25 * 60) - time;
+        totalFocusSecondsToday += elapsedSeconds;
+        updateProductiveHours();
     }
+
+    // Reset mode ke Fokus 25 menit
+    isFocusing = true;
+    time = 25 * 60;
+    updateTimerDisplay();
 }
 
 function updateTimerDisplay() {
     const minutes = Math.floor(time / 60).toString().padStart(2, '0');
     const seconds = (time % 60).toString().padStart(2, '0');
     timerEl.textContent = `${minutes}:${seconds}`;
+}
+
+function updateProductiveHours() {
+    localStorage.setItem('productiveFlow_focusSecondsToday', totalFocusSecondsToday);
+    const totalHours = Math.floor(totalFocusSecondsToday / 3600); // Konversi ke jam
+    localStorage.setItem(STORAGE_KEY_FOCUS_HOURS, totalHours);
+    updateDashboard();
 }
 
 // --- G. Reflection Page Logic ---
@@ -362,12 +413,13 @@ function saveReflection() {
         achievements: document.getElementById('achievements').value,
         challenges: document.getElementById('challenges').value,
         improvements: document.getElementById('improvements').value,
-        mood: document.getElementById('mood-tracker').value // Ambil mood dari dashboard
+        mood: document.getElementById('mood-tracker').value 
     };
     
-    // Logika untuk menyimpan refleksi harian (bisa di LocalStorage atau data historis)
+    // Logika untuk menyimpan refleksi harian (bisa di LocalStorage historis)
+    // Untuk demo, kita hanya simpan di console.
     console.log("Refleksi tersimpan:", reflectionData);
-    alert("Refleksi harian berhasil disimpan!");
+    alert("Refleksi harian berhasil disimpan! (Data saat ini hanya tersimpan di console)");
 
     // Reset input (opsional)
     document.getElementById('achievements').value = '';
